@@ -1,0 +1,52 @@
+name: Verified links
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/verified-links.yml
+      - scripts/verified-links/**
+      - src/output.rs
+      - src/xai.rs
+      - tests/fixtures/response.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    env:
+      BLOOD_TOOLCHAIN: local
+      BLOOD_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Blood v0.0.26 and its bundled standard library
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive=blood-0.0.26-linux-x86_64.tar.gz
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.26/$archive" -o "$archive"
+          echo "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  $archive" | sha256sum -c -
+          mkdir toolchain
+          tar -xzf "$archive" -C toolchain
+          test -s toolchain/std-store/sysroot.k2
+          toolchain/blood --version | grep '^blood 0\.0\.26 '
+          echo "$RUNNER_TEMP/toolchain" >> "$GITHUB_PATH"
+
+      - name: Test and build the filter
+        working-directory: scripts/verified-links
+        run: |
+          blood test
+          blood check
+          blood lint
+          blood build -o verified-links
+
+      - name: Check links from Xavier's offline replay
+        shell: bash
+        run: |
+          cargo run --locked --quiet -- --replay tests/fixtures/response.json --jsonl |
+            scripts/verified-links/verified-links > "$RUNNER_TEMP/actual"
+          printf 'https://x.com/i/status/%s\n' 111 222 | diff -u - "$RUNNER_TEMP/actual"

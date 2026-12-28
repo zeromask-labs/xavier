@@ -1,0 +1,43 @@
+namespace verified_links
+
+priv const HEADER: str = r#"{"type":"result","schema_version":1}"#
+
+test "accept a result without posts" {
+    assert links(HEADER)? == ""
+}
+
+test "emit only cited IDs in order, ignoring supplied URLs" {
+    let input = """
+        {"type":"result","schema_version":1,"meta":{}}
+        {"type":"post","id":"111","verified":true,"url":"https://example.com/"}
+        {"type":"post","id":"222","verified":false}
+        {"type":"post","id":"1234567890123456789012345","verified":true}
+        """
+    assert links(input)? == "https://x.com/i/status/111\nhttps://x.com/i/status/1234567890123456789012345\n"
+}
+
+test "require a single schema v1 result header" {
+    assert (try links("")).is_err()
+    assert (try links(r#"{"type":"result","schema_version":2}"#)).is_err()
+    assert (try links(r#"{"type":"post","schema_version":1}"#)).is_err()
+    assert (try links("$HEADER\n$HEADER")).is_err()
+}
+
+test "reject missing verification and invalid status IDs" {
+    let missing = r#"{"type":"post","id":"1"}"#
+    assert (try links("$HEADER\n$missing")).is_err()
+    for id in ["", "1/2", "12345678901234567890123456"] {
+        let post = "{\"type\":\"post\",\"id\":\"$id\",\"verified\":true}"
+        assert (try links("$HEADER\n$post")).is_err()
+    }
+}
+
+test "a malformed later row reports its line without partial output" {
+    provide { std.sys.Stdio.Capture } {
+        let post = r#"{"type":"post","id":"111","verified":true}"#
+        std.sys.Stdio.Capture.feed_text("$HEADER\r\n$post\r\n{")
+        assert main()? == 1
+        assert std.sys.Stdio.Capture.stdout_text()? == ""
+        assert std.sys.Stdio.Capture.stderr_text()?.contains("line 3")
+    }
+}
