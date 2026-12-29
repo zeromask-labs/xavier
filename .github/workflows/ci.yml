@@ -50,19 +50,20 @@ jobs:
         run: cargo build --release --locked
 
   compatibility:
+    # Branch protection requires the original platform names in these checks.
     name: Test ${{ matrix.platform }} with Rust ${{ matrix.rust }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: ubuntu
+          - platform: ubuntu-latest
             runner: blacksmith-2vcpu-ubuntu-2604
             rust: '1.88.0'
-          - platform: macos
+          - platform: macos-latest
             runner: blacksmith-6vcpu-macos-latest
             rust: stable
-          - platform: windows
+          - platform: windows-latest
             runner: blacksmith-2vcpu-windows-2025
             rust: stable
     steps:
