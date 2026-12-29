@@ -194,3 +194,5 @@ jobs:
     uses: ./.github/workflows/homebrew.yml
     with:
       tag: v${{ needs.crate.outputs.version }}
+    secrets:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

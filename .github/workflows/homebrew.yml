@@ -6,6 +6,9 @@ on:
       tag:
         type: string
         required: true
+    secrets:
+      HOMEBREW_TAP_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       tag:
