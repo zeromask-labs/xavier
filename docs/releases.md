@@ -9,16 +9,23 @@ does not trigger releases.
 1. **crates.io Trusted Publishing (OIDC):** In `xavier-cli` settings on
    [crates.io](https://crates.io/crates/xavier-cli/settings), add a GitHub
    Trusted Publisher:
-   - **Repository owner:** `zeromask1337`
+   - **Repository owner:** `zeromask-labs`
    - **Repository name:** `xavier`
    - **Workflow filename:** `release.yml`
    - **Environment name:** `release` (master-only)
 
    No long-lived `CARGO_REGISTRY_TOKEN` secret is required; `publish` mints a
    short-lived token via `rust-lang/crates-io-auth-action`.
-2. **Homebrew tap (optional):** Add a fine-grained PAT (`Contents: Read and
-   write`, `Pull requests: Read and write` scoped to `zeromask1337/homebrew-tap`)
-   as `HOMEBREW_TAP_TOKEN` in the master-only `homebrew` GitHub environment.
+2. For the **Homebrew tap**, restrict the `homebrew` GitHub environment to
+   `master` and store `HOMEBREW_TAP_TOKEN` only there. Use a fine-grained PAT
+   scoped to `zeromask1337/homebrew-tap` with read and write access to
+   **Contents** and **Pull requests**.
+
+   **Release** [passes the secret by name](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-inputs-and-secrets-in-a-reusable-workflow)
+   when calling **Homebrew**. Marking the secret as required under
+   `workflow_call` lets GitHub catch a missing mapping. In both automatic and
+   standalone runs, only the proposal step receives the environment token.
+   It rejects an empty value before contacting the tap.
 
 ## Rehearse and publish
 
