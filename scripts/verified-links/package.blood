@@ -1,0 +1,6 @@
+Package {
+    name: "verified_links"
+    toolchain: "0.0.26"
+    entry: "verified_links.main"
+    caps: [.Stdio]
+}

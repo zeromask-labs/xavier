@@ -1,0 +1,54 @@
+namespace verified_links
+
+@derive(std.Json)
+priv struct Header {
+    r#type: str
+    schema_version: u64
+}
+
+@derive(std.Json)
+priv struct Post {
+    r#type: str
+    id: str
+    verified: bool
+}
+
+@derive(Copy)
+priv struct InvalidLine { line: u64 }
+
+priv fn valid_id(id: str) -> bool {
+    if id.is_empty() || id.len() > 25 { return false }
+    for i in 0..id.len() {
+        if !std.text.is_ascii_digit(id.byte(i)) { return false }
+    }
+    true
+}
+
+priv fn links(input: str) -> str fails { InvalidLine } {
+    let bad_header = InvalidLine { line: 1 }
+    let .Ok(rows) = std.NonEmptyVec.from_vec(input.lines()) else { fail bad_header }
+    let header = std.json.decode<Header>(rows.first()) ?? fail bad_header
+    if header.r#type != "result" || header.schema_version != 1 { fail bad_header }
+
+    let output = ""
+    for i in 1..rows.len() {
+        let bad_post = InvalidLine { line: i + 1 }
+        let post = std.json.decode<Post>(rows.as_slice()[i]) ?? fail bad_post
+        if post.r#type != "post" || !valid_id(post.id) { fail bad_post }
+        // Xavier verifies the status ID only. Don't carry over the supplied author or URL.
+        if post.verified { output.push("https://x.com/i/status/${post.id}\n") }
+    }
+    output
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let input = std.sys.Stdio.read_all_bytes(16 * 1024 * 1024)?.to_str()?
+    let output = links(input) catch {
+        InvalidLine { line } => {
+            std.sys.Stdio.eprintln("Expected xavier --jsonl schema v1 on line $line")
+            return 1
+        }
+    }
+    std.sys.Stdio.write_out(output)?
+    0
+}
