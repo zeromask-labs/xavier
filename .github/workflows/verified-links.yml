@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   replay:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     env:
       BLOOD_TOOLCHAIN: local
       BLOOD_OFFLINE: '1'
