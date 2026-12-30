@@ -26,17 +26,27 @@ priv fn valid_id(id: str) -> bool {
 
 priv fn links(input: str) -> str fails { InvalidLine } {
     let bad_header = InvalidLine { line: 1 }
-    let .Ok(rows) = std.NonEmptyVec.from_vec(input.lines()) else { fail bad_header }
-    let header = std.json.decode<Header>(rows.first()) ?? fail bad_header
+    if input.is_empty() { fail bad_header }
+    let at: u64 = 0
+    let header_end = std.bytes.next_line(input, mut at)
+    let header = std.json.decode<Header>(input[0..header_end]) ?? fail bad_header
     if header.r#type != "result" || header.schema_version != 1 { fail bad_header }
 
     let output = ""
-    for i in 1..rows.len() {
-        let bad_post = InvalidLine { line: i + 1 }
-        let post = std.json.decode<Post>(rows.as_slice()[i]) ?? fail bad_post
+    let line: u64 = 1
+    while at < input.len() {
+        line += 1
+        let start = at
+        let end = std.bytes.next_line(input, mut at)
+        let bad_post = InvalidLine { line }
+        let post = std.json.decode<Post>(input[start..end]) ?? fail bad_post
         if post.r#type != "post" || !valid_id(post.id) { fail bad_post }
         // Xavier verifies the status ID only. Don't carry over the supplied author or URL.
-        if post.verified { output.push("https://x.com/i/status/${post.id}\n") }
+        if post.verified {
+            output.push("https://x.com/i/status/")
+            output.push(post.id)
+            output.push("\n")
+        }
     }
     output
 }

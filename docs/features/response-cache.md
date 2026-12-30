@@ -39,7 +39,7 @@ The optional [verified-links filter](../../scripts/verified-links/) reads one
 It trusts Xavier's verification flag and uses only the numeric ID. It makes no
 network requests. A result with no cited posts produces no output.
 
-From the repository root with [Blood v0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)
+From the repository root with [Blood v0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27)
 and Clang 16+ installed, try the included fixture.
 
 ```sh
