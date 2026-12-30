@@ -55,11 +55,41 @@ test "combining marks on digits are allowed in excerpts but never in IDs" {
 }
 
 test "a malformed later row reports its line without partial output" {
-    provide { std.sys.Stdio.Capture } {
+    provide { std.sys.Env.Empty, std.sys.Stdio.Capture } {
         let post = r#"{"type":"post","id":"111","verified":true}"#
         std.sys.Stdio.Capture.feed_text("$HEADER\r\n$post\r\n{")
         assert main()? == 1
         assert std.sys.Stdio.Capture.stdout_text()? == ""
         assert std.sys.Stdio.Capture.stderr_text()?.contains("line 3")
+    }
+}
+
+test "help describes the pipeline without consuming stdin" {
+    provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.push_arg("--help")
+        std.sys.Stdio.Capture.feed_text(HEADER)
+        assert main()? == 0
+        assert std.sys.Stdio.Capture.stdin_left() == HEADER.len()
+        assert std.sys.Stdio.Capture.stdout_text()?.contains("xavier --jsonl")
+        assert std.sys.Stdio.Capture.stderr_text()? == ""
+    }
+}
+
+test "help fails on full stdout but tolerates a closed pipe" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.push_arg("-h")
+        provide { std.sys.Stdio.Full } { assert main()? == 1 }
+        provide { std.sys.Stdio.BrokenPipe } { assert main()? == 0 }
+    }
+}
+
+test "unknown flags report usage on stderr before reading stdin" {
+    provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.push_arg("--unknown")
+        std.sys.Stdio.Capture.feed_text(HEADER)
+        assert main()? == 2
+        assert std.sys.Stdio.Capture.stdin_left() == HEADER.len()
+        assert std.sys.Stdio.Capture.stdout_text()? == ""
+        assert std.sys.Stdio.Capture.stderr_text()?.contains("--unknown")
     }
 }

@@ -24,16 +24,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify Blood v0.0.27 and its bundled standard library
+      - name: Verify Blood v0.0.28 and its bundled standard library
         working-directory: ${{ runner.temp }}
         run: |
-          archive=blood-0.0.27-linux-x86_64.tar.gz
-          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.27/$archive" -o "$archive"
-          echo "cf8ed8424b7a6bf28425c3464ba9f4d4c005bd0a3c424a14df612ece0e28878a  $archive" | sha256sum -c -
+          archive=blood-0.0.28-linux-x86_64.tar.gz
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.28/$archive" -o "$archive"
+          echo "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b  $archive" | sha256sum -c -
           mkdir toolchain
           tar -xzf "$archive" -C toolchain
           test -s toolchain/std-store/sysroot.k2
-          toolchain/blood --version | grep '^blood 0\.0\.27 '
+          toolchain/blood --version | grep '^blood 0\.0\.28 '
           echo "$RUNNER_TEMP/toolchain" >> "$GITHUB_PATH"
 
       - name: Test and build the filter

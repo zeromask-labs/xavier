@@ -1,5 +1,9 @@
 namespace verified_links
 
+/// Read xavier --jsonl (schema v1, up to 16 MiB) from stdin and print one URL per verified post.
+@derive(Copy, cli.Command)
+priv struct Args {}
+
 @derive(std.Json)
 priv struct Header {
     r#type: str
@@ -51,7 +55,10 @@ priv fn links(input: str) -> str fails { InvalidLine } {
     output
 }
 
-pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let _ = cli.try_parse_env_as<Args>("verified-links", "") catch {
+        usage => return cli.report(usage),
+    }
     let input = std.sys.Stdio.read_all_bytes(16 * 1024 * 1024)?.to_str()?
     let output = links(input) catch {
         InvalidLine { line } => {
