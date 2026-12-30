@@ -16,6 +16,15 @@ test "emit only cited IDs in order, ignoring supplied URLs" {
     assert links(input)? == "https://x.com/i/status/111\nhttps://x.com/i/status/1234567890123456789012345\n"
 }
 
+test "keep duplicate links and distinguish a final CRLF from a blank row" {
+    let post = r#"{"type":"post","id":"001","verified":true}"#
+    let input = HEADER
+    input.push("\r\n$post\r\n$post\r\n")
+    assert links(input)? == "https://x.com/i/status/001\nhttps://x.com/i/status/001\n"
+    input.push("\r\n")
+    assert (try links(input)).is_err()
+}
+
 test "require a single schema v1 result header" {
     assert (try links("")).is_err()
     assert (try links(r#"{"type":"result","schema_version":2}"#)).is_err()
@@ -32,12 +41,55 @@ test "reject missing verification and invalid status IDs" {
     }
 }
 
+test "combining marks on digits are allowed in excerpts but never in IDs" {
+    // Cover the Combining Diacritical Marks for Symbols block, including the keycap.
+    for code in 0x20D0..=0x20FF {
+        let mark = std.text.Char(code.to_u32())
+        if std.text.mark_kind(mark).is_none() { continue }
+        let decorated = "1${std.text.from_scalar(mark)}2"
+        let post = "{\"type\":\"post\",\"id\":\"12\",\"verified\":true,\"excerpt\":\"$decorated\"}"
+        assert links("$HEADER\n$post")? == "https://x.com/i/status/12\n"
+        let invalid = "{\"type\":\"post\",\"id\":\"$decorated\",\"verified\":true}"
+        assert (try links("$HEADER\n$invalid")).is_err()
+    }
+}
+
 test "a malformed later row reports its line without partial output" {
-    provide { std.sys.Stdio.Capture } {
+    provide { std.sys.Env.Empty, std.sys.Stdio.Capture } {
         let post = r#"{"type":"post","id":"111","verified":true}"#
         std.sys.Stdio.Capture.feed_text("$HEADER\r\n$post\r\n{")
         assert main()? == 1
         assert std.sys.Stdio.Capture.stdout_text()? == ""
         assert std.sys.Stdio.Capture.stderr_text()?.contains("line 3")
+    }
+}
+
+test "help describes the pipeline without consuming stdin" {
+    provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.push_arg("--help")
+        std.sys.Stdio.Capture.feed_text(HEADER)
+        assert main()? == 0
+        assert std.sys.Stdio.Capture.stdin_left() == HEADER.len()
+        assert std.sys.Stdio.Capture.stdout_text()?.contains("xavier --jsonl")
+        assert std.sys.Stdio.Capture.stderr_text()? == ""
+    }
+}
+
+test "help fails on full stdout but tolerates a closed pipe" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.push_arg("-h")
+        provide { std.sys.Stdio.Full } { assert main()? == 1 }
+        provide { std.sys.Stdio.BrokenPipe } { assert main()? == 0 }
+    }
+}
+
+test "unknown flags report usage on stderr before reading stdin" {
+    provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.push_arg("--unknown")
+        std.sys.Stdio.Capture.feed_text(HEADER)
+        assert main()? == 2
+        assert std.sys.Stdio.Capture.stdin_left() == HEADER.len()
+        assert std.sys.Stdio.Capture.stdout_text()? == ""
+        assert std.sys.Stdio.Capture.stderr_text()?.contains("--unknown")
     }
 }

@@ -39,7 +39,7 @@ The optional [verified-links filter](../../scripts/verified-links/) reads one
 It trusts Xavier's verification flag and uses only the numeric ID. It makes no
 network requests. A result with no cited posts produces no output.
 
-From the repository root with [Blood v0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)
+From the repository root with [Blood v0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28)
 and Clang 16+ installed, try the included fixture.
 
 ```sh
@@ -48,10 +48,12 @@ cargo run --locked --quiet -- --replay tests/fixtures/response.json --jsonl |
   scripts/verified-links/verified-links
 ```
 
-The fixture produces links for IDs `111` and `222`. The filter checks the header
-and each post's type, ID and verification flag before printing any links. If a
-check fails, it exits nonzero with no partial output. Xavier itself builds
-without Blood.
+The fixture produces links for IDs `111` and `222`. Run the filter without
+arguments to read stdin, or use `-h` or `--help` to see usage without reading input.
+
+The filter checks the header and each post's type, ID and verification flag
+before printing any links. If a check fails, it exits nonzero with no partial
+output. Xavier itself builds without Blood.
 
 ## Implementation sketch
 
