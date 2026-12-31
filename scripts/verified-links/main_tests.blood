@@ -35,7 +35,7 @@ test "require a single schema v1 result header" {
 test "reject missing verification and invalid status IDs" {
     let missing = r#"{"type":"post","id":"1"}"#
     assert (try links("$HEADER\n$missing")).is_err()
-    for id in ["", "1/2", "12345678901234567890123456"] {
+    for id in ["", "-12", "1/2", "12a", "１２", "12345678901234567890123456"] {
         let post = "{\"type\":\"post\",\"id\":\"$id\",\"verified\":true}"
         assert (try links("$HEADER\n$post")).is_err()
     }
@@ -54,13 +54,15 @@ test "combining marks on digits are allowed in excerpts but never in IDs" {
     }
 }
 
-test "a malformed later row reports its line without partial output" {
-    provide { std.sys.Env.Empty, std.sys.Stdio.Capture } {
-        let post = r#"{"type":"post","id":"111","verified":true}"#
-        std.sys.Stdio.Capture.feed_text("$HEADER\r\n$post\r\n{")
-        assert main()? == 1
-        assert std.sys.Stdio.Capture.stdout_text()? == ""
-        assert std.sys.Stdio.Capture.stderr_text()?.contains("line 3")
+test "reject malformed JSON and invalid unverified IDs without partial output" {
+    let post = r#"{"type":"post","id":"111","verified":true}"#
+    for bad in ["{", r#"{"type":"post","id":"222/","verified":false}"#] {
+        provide { std.sys.Env.Empty, std.sys.Stdio.Capture } {
+            std.sys.Stdio.Capture.feed_text("$HEADER\r\n$post\r\n$bad")
+            assert main()? == 1
+            assert std.sys.Stdio.Capture.stdout_text()? == ""
+            std.r#test.assert_contains("invalid row", std.sys.Stdio.Capture.stderr_text()?, "line 3")
+        }
     }
 }
 
@@ -70,7 +72,7 @@ test "help describes the pipeline without consuming stdin" {
         std.sys.Stdio.Capture.feed_text(HEADER)
         assert main()? == 0
         assert std.sys.Stdio.Capture.stdin_left() == HEADER.len()
-        assert std.sys.Stdio.Capture.stdout_text()?.contains("xavier --jsonl")
+        std.r#test.assert_contains("help", std.sys.Stdio.Capture.stdout_text()?, "xavier --jsonl")
         assert std.sys.Stdio.Capture.stderr_text()? == ""
     }
 }
@@ -90,6 +92,6 @@ test "unknown flags report usage on stderr before reading stdin" {
         assert main()? == 2
         assert std.sys.Stdio.Capture.stdin_left() == HEADER.len()
         assert std.sys.Stdio.Capture.stdout_text()? == ""
-        assert std.sys.Stdio.Capture.stderr_text()?.contains("--unknown")
+        std.r#test.assert_contains("usage error", std.sys.Stdio.Capture.stderr_text()?, "--unknown")
     }
 }

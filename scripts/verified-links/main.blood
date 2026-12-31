@@ -20,12 +20,9 @@ priv struct Post {
 @derive(Copy)
 priv struct InvalidLine { line: u64 }
 
-priv fn valid_id(id: str) -> bool {
+priv fn valid_id(id: [u8]) -> bool {
     if id.is_empty() || id.len() > 25 { return false }
-    for i in 0..id.len() {
-        if !std.text.is_ascii_digit(id.byte(i)) { return false }
-    }
-    true
+    std.slice.find(id) { byte => !std.text.is_ascii_digit(byte) }.is_none()
 }
 
 priv fn links(input: str) -> str fails { InvalidLine } {
