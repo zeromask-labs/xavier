@@ -4,11 +4,13 @@ namespace verified_links
 @derive(Copy, cli.Command)
 priv struct Args {}
 
-@derive(std.Json)
+@derive(Eq, std.Json)
 priv struct Header {
     r#type: str
     schema_version: u64
 }
+
+priv const RESULT_V1: Header = Header { r#type: "result", schema_version: 1 }
 
 @derive(std.Json)
 priv struct Post {
@@ -31,7 +33,7 @@ priv fn links(input: str) -> str fails { InvalidLine } {
     let at: u64 = 0
     let header_end = std.bytes.next_line(input, mut at)
     let header = std.json.decode<Header>(input[0..header_end]) ?? fail bad_header
-    if header.r#type != "result" || header.schema_version != 1 { fail bad_header }
+    if header != RESULT_V1 { fail bad_header }
 
     let output = ""
     let line: u64 = 1
