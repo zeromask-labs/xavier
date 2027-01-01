@@ -39,8 +39,9 @@ The optional [verified-links filter](../../scripts/verified-links/) reads one
 It trusts Xavier's verification flag and uses only the numeric ID. It makes no
 network requests. A result with no cited posts produces no output.
 
-From the repository root with [Blood v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29)
-and Clang 16+ installed, try the included fixture.
+Build the filter with [Blood v0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30).
+On non-Windows ARM64 targets, use Clang 18+ or Apple Clang 17+. Other targets
+require Clang 16+. Try the included fixture from the repository root.
 
 ```sh
 (cd scripts/verified-links && blood test && blood build -o verified-links)

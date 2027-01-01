@@ -6,6 +6,12 @@ test "accept a result without posts" {
     assert links(HEADER)? == ""
 }
 
+test "match the decoded header regardless of field order, metadata or escapes" {
+    let header = r#"{"schema_version":1,"meta":{"type":"post"},"type":"res\u0075lt"}"#
+    let post = r#"{"type":"post","id":"42","verified":true}"#
+    assert links("$header\n$post")? == "https://x.com/i/status/42\n"
+}
+
 test "emit only cited IDs in order, ignoring supplied URLs" {
     let input = """
         {"type":"result","schema_version":1,"meta":{}}
